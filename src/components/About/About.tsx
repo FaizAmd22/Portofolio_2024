@@ -5,7 +5,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { AiFillInstagram } from "react-icons/ai";
 import { FaLinkedin, FaGithub } from "react-icons/fa";
-import foto from "../../assets/foto.png";
+import foto from "../../assets/foto.webp";
 import {
   SiApachecordova,
   SiFlutter,

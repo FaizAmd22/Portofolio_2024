@@ -5,7 +5,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { FaWhatsapp, FaLinkedin, FaGithub } from "react-icons/fa";
 import { AiFillInstagram } from "react-icons/ai";
 import { MdEmail } from "react-icons/md";
-import ImageCat from "../../assets/cat.png";
+import ImageCat from "../../assets/cat.webp";
 
 gsap.registerPlugin(ScrollTrigger);
 
