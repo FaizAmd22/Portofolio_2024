@@ -95,6 +95,7 @@ import Noflix05 from "../../assets/projects/noflix/05.webp"
 export const PROJECTS: ProjectData[] = [
   {
     id: 1,
+    slug: "bipro",
     name: "BIPRO",
     category: "HRMS Platform",
     year: "2025",
@@ -133,6 +134,7 @@ export const PROJECTS: ProjectData[] = [
   },
   {
     id: 2,
+    slug: "bitrack",
     name: "BITRACK",
     category: "Fleet Management & GPS Tracking",
     year: "2025",
@@ -167,6 +169,7 @@ export const PROJECTS: ProjectData[] = [
   },
   {
     id: 3,
+    slug: "fixwork",
     name: "FixWork",
     category: "HRMS Platform",
     year: "2026",
@@ -204,6 +207,7 @@ export const PROJECTS: ProjectData[] = [
   },
   {
     id: 4,
+    slug: "tms",
     name: "TMS",
     category: "Logistics & Fleet Management Platform",
     year: "2026",
@@ -240,6 +244,7 @@ export const PROJECTS: ProjectData[] = [
   },
   {
     id: 5,
+    slug: "fixtrack-mobile",
     name: "FixTrack Mobile",
     category: "Fleet Management Platform",
     year: "2026",
@@ -272,6 +277,7 @@ export const PROJECTS: ProjectData[] = [
   },
   {
     id: 6,
+    slug: "fixtrack-web",
     name: "FixTrack (Web)",
     category: "Fleet Management System · Web Dashboard",
     year: "2025",
@@ -298,6 +304,7 @@ export const PROJECTS: ProjectData[] = [
   },
   {
     id: 7,
+    slug: "3p-portal",
     name: "3P Portal",
     category: "InsurTech Web Platform",
     year: "2025",
@@ -322,6 +329,7 @@ export const PROJECTS: ProjectData[] = [
   },
   {
     id: 8,
+    slug: "dots-app",
     name: "Dots App",
     category: "Social Media Platform",
     year: "2024",
@@ -350,6 +358,7 @@ export const PROJECTS: ProjectData[] = [
   },
   {
     id: 9,
+    slug: "notify",
     name: "Notify",
     category: "Music Streaming Platform",
     year: "2023",
@@ -377,6 +386,7 @@ export const PROJECTS: ProjectData[] = [
   },
   {
     id: 10,
+    slug: "noflix",
     name: "NoFlix",
     category: "Movie Discovery Platform",
     year: "2023",
@@ -403,3 +413,33 @@ export const PROJECTS: ProjectData[] = [
     bg: "linear-gradient(135deg, #1f1500 0%, #3a2a00 100%)",
   },
 ];
+
+export const getProjectSlug = (project: ProjectData): string => {
+  if (project.slug) return project.slug;
+  return project.name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+};
+
+export const findProjectBySlug = (slug: string): ProjectData | undefined => {
+  if (!slug) return undefined;
+  const s = slug.toLowerCase().trim();
+  return PROJECTS.find((p) => {
+    const pSlug = getProjectSlug(p);
+    const pName = p.name.toLowerCase();
+    const pNameSlug = p.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "");
+    return (
+      pSlug === s ||
+      pName === s ||
+      pNameSlug === s ||
+      (s === "dots" && pSlug === "dots-app") ||
+      (s === "perkeso" && pSlug === "3p-portal") ||
+      (s === "3p-perkeso" && pSlug === "3p-portal") ||
+      p.id.toString() === s
+    );
+  });
+};

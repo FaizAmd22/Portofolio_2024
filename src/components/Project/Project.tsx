@@ -1,11 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useRef, useLayoutEffect, useEffect, useState } from "react";
 import { Box, Typography } from "@mui/material";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import ProjectDetail, { ProjectData } from "./ProjectDetail";
-import { PROJECTS } from "./constant";
+import { PROJECTS, getProjectSlug } from "./constant";
 import { usePageTransition } from "../PageTransition";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -19,8 +18,10 @@ interface ProjectProps {
   onDetailToggle?: (open: boolean) => void;
 }
 
-const Project = ({ onDetailToggle }: ProjectProps) => {
+const Project = (_props: ProjectProps) => {
   const { go } = usePageTransition();
+  const navigate = useNavigate();
+  const location = useLocation();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const bgCoverRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -28,9 +29,6 @@ const Project = ({ onDetailToggle }: ProjectProps) => {
 
   const [active, setActive] = useState(0);
   const isFirstRender = useRef(true);
-
-  const [detailProject, setDetailProject] = useState<ProjectData | null>(null);
-  const sourceRectRef = useRef<DOMRect | null>(null);
 
   const imageRefs = useRef<(HTMLDivElement | null)[]>(Array(N).fill(null));
   const titleRefs = useRef<(HTMLDivElement | null)[]>(Array(N).fill(null));
@@ -256,14 +254,23 @@ const Project = ({ onDetailToggle }: ProjectProps) => {
 
   const openDetail = () => {
     const imgEl = imageRefs.current[active];
-    if (imgEl) sourceRectRef.current = imgEl.getBoundingClientRect();
-    onDetailToggle?.(true);
-    setDetailProject(DISPLAY_PROJECTS[active]);
-  };
-
-  const closeDetail = () => {
-    onDetailToggle?.(false);
-    setDetailProject(null);
+    const rect = imgEl ? imgEl.getBoundingClientRect() : null;
+    const p = DISPLAY_PROJECTS[active];
+    const slug = getProjectSlug(p);
+    navigate(`/projects/${slug}`, {
+      state: {
+        backgroundLocation: location,
+        sourceRect: rect
+          ? {
+              top: rect.top,
+              left: rect.left,
+              width: rect.width,
+              height: rect.height,
+            }
+          : null,
+        from: "/",
+      },
+    });
   };
 
   const overlayBase = {
@@ -537,14 +544,6 @@ const Project = ({ onDetailToggle }: ProjectProps) => {
         ref={wrapperRef}
         sx={{ height: "300vh", position: "relative", zIndex: 1 }}
       />
-
-      {detailProject && sourceRectRef.current && (
-        <ProjectDetail
-          project={detailProject}
-          sourceRect={sourceRectRef.current}
-          onClose={closeDetail}
-        />
-      )}
     </>
   );
 };

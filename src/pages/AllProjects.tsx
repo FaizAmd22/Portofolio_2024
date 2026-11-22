@@ -1,13 +1,13 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import { useEffect, useRef, useState } from "react";
 import { Box, Typography } from "@mui/material";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { HiOutlineArrowNarrowLeft } from "react-icons/hi";
 import { usePageTransition } from "../components/PageTransition";
-import ProjectDetail, {
+import {
   ProjectData,
 } from "../components/Project/ProjectDetail";
-import { PROJECTS } from "../components/Project/constant";
+import { PROJECTS, getProjectSlug } from "../components/Project/constant";
 
 const AUTO_SCROLL_SPEED = 26;
 const RESUME_IDLE_MS = 900;
@@ -220,6 +220,8 @@ const Tile = ({ slot, onOpen, gate }: TileProps) => {
 
 const AllProjects = () => {
   const { go, inTransition } = usePageTransition();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [vw, setVw] = useState(
     typeof window !== "undefined" ? window.innerWidth : 1280
   );
@@ -231,9 +233,6 @@ const AllProjects = () => {
   const nextRowIndexRef = useRef(0);
   const nextIndexRef = useRef(0);
 
-  const [detailProject, setDetailProject] = useState<ProjectData | null>(null);
-  const sourceRectRef = useRef<DOMRect | null>(null);
-  const detailOpenRef = useRef(false);
   const lastManualRef = useRef(0);
 
   // On a hard refresh there's no curtain (inTransition starts false, so the
@@ -258,10 +257,6 @@ const AllProjects = () => {
     const t = setTimeout(() => setTilesReady(true), 500);
     return () => clearTimeout(t);
   }, [introReady]);
-
-  useEffect(() => {
-    detailOpenRef.current = !!detailProject;
-  }, [detailProject]);
 
   const appendRows = (rowCount: number, isInitialBatch = false) => {
     const newSlots: Slot[] = [];
@@ -326,7 +321,7 @@ const AllProjects = () => {
       last = now;
 
       const idleFor = Date.now() - lastManualRef.current;
-      if (!detailOpenRef.current && idleFor > RESUME_IDLE_MS) {
+      if (idleFor > RESUME_IDLE_MS) {
         remainder += AUTO_SCROLL_SPEED * dt;
         const whole = Math.floor(remainder);
         if (whole > 0) {
@@ -355,10 +350,21 @@ const AllProjects = () => {
   }, [isMobile]);
 
   const openDetail = (project: ProjectData, el: HTMLElement) => {
-    sourceRectRef.current = el.getBoundingClientRect();
-    setDetailProject(project);
+    const rect = el.getBoundingClientRect();
+    const slug = getProjectSlug(project);
+    navigate(`/projects/${slug}`, {
+      state: {
+        backgroundLocation: location,
+        sourceRect: {
+          top: rect.top,
+          left: rect.left,
+          width: rect.width,
+          height: rect.height,
+        },
+        from: "/projects",
+      },
+    });
   };
-  const closeDetail = () => setDetailProject(null);
 
   return (
     <>
@@ -472,14 +478,6 @@ const AllProjects = () => {
           </Typography>
         </Box>
       </Box>
-
-      {detailProject && sourceRectRef.current && (
-        <ProjectDetail
-          project={detailProject}
-          sourceRect={sourceRectRef.current}
-          onClose={closeDetail}
-        />
-      )}
     </>
   );
 };

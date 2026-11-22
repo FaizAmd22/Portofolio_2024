@@ -8,6 +8,7 @@ import DescriptionPart from "./components/DescriptionPart";
 
 export interface ProjectData {
   id: number;
+  slug?: string;
   name: string;
   category: string;
   year: string;
