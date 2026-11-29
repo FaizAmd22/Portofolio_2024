@@ -1,7 +1,7 @@
 import { Box, Typography } from "@mui/material";
 import { FaApple, FaGithub, FaGooglePlay } from "react-icons/fa";
 import { HiOutlineExternalLink } from "react-icons/hi";
-import { ProjectData } from "../ProjectDetail";
+import { ProjectData } from "../types";
 
 const LINK_CONFIG = {
   appstore: { label: "App Store", icon: FaApple },

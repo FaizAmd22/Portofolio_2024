@@ -1,11 +1,14 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useRef, useLayoutEffect, useEffect, useState } from "react";
 import { Box, Typography } from "@mui/material";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { PROJECTS, getProjectSlug } from "./constant";
-import { usePageTransition } from "../PageTransition";
+import type { ProjectProps } from "./types";
+import ProjectCarouselImages from "./components/ProjectCarouselImages";
+import ProjectCarouselTitles from "./components/ProjectCarouselTitles";
+import ProjectCarouselThumbs from "./components/ProjectCarouselThumbs";
+import ProjectShowMore from "./components/ProjectShowMore";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -14,12 +17,27 @@ const DISPLAY_PROJECTS = PROJECTS.slice(0, VISIBLE_COUNT);
 const N = DISPLAY_PROJECTS.length;
 const DUR = 0.5;
 
-interface ProjectProps {
-  onDetailToggle?: (open: boolean) => void;
-}
+// ScrollTrigger timeline percentages for Project section (total 650vh)
+const SCROLL_TIMELINE = {
+  bgCoverIn: { start: "top 35%", end: "top 10%" },
+  bgCoverOut: { start: "88% top", end: "98% top" },
+  textIn: { start: "top 25%", end: "top 5%" },
+  textOut: { start: "8% top", end: "16% top" },
+  // Opacity transition carousel diperpanjang (12% -> 28% = 16% dari 650vh = ~104vh scroll distance)
+  carouselIn: { start: "12% top", end: "28% top" },
+  carouselOut: { start: "86% top", end: "94% top" },
+  carouselSwitch: { startPct: 0.28, endPct: 0.86 },
+} as const;
+
+const OVERLAY_BASE = {
+  position: "fixed" as const,
+  inset: 0,
+  opacity: 0,
+  visibility: "hidden" as const,
+  pointerEvents: "none" as const,
+};
 
 const Project = (_props: ProjectProps) => {
-  const { go } = usePageTransition();
   const navigate = useNavigate();
   const location = useLocation();
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -67,6 +85,7 @@ const Project = (_props: ProjectProps) => {
     }
 
     const ctx = gsap.context(() => {
+      // 1. Background cover scroll reveals
       gsap.fromTo(
         bgCoverRef.current,
         { opacity: 0, visibility: "hidden" },
@@ -76,8 +95,8 @@ const Project = (_props: ProjectProps) => {
           ease: "none",
           scrollTrigger: {
             trigger: wrapperRef.current,
-            start: "top 35%",
-            end: "top 10%",
+            start: SCROLL_TIMELINE.bgCoverIn.start,
+            end: SCROLL_TIMELINE.bgCoverIn.end,
             scrub: 0.8,
             onEnter: () =>
               gsap.set(bgCoverRef.current, { visibility: "visible" }),
@@ -97,8 +116,8 @@ const Project = (_props: ProjectProps) => {
           ease: "none",
           scrollTrigger: {
             trigger: wrapperRef.current,
-            start: "bottom 50%",
-            end: "bottom 10%",
+            start: SCROLL_TIMELINE.bgCoverOut.start,
+            end: SCROLL_TIMELINE.bgCoverOut.end,
             scrub: 0.8,
             onLeave: () =>
               gsap.set(bgCoverRef.current, { visibility: "hidden" }),
@@ -111,6 +130,7 @@ const Project = (_props: ProjectProps) => {
         }
       );
 
+      // 2. "What I've Done" text reveal & fade out
       gsap.fromTo(
         textRef.current,
         { opacity: 0, visibility: "hidden" },
@@ -120,10 +140,14 @@ const Project = (_props: ProjectProps) => {
           ease: "none",
           scrollTrigger: {
             trigger: wrapperRef.current,
-            start: "top 25%",
-            end: "top 5%",
+            start: SCROLL_TIMELINE.textIn.start,
+            end: SCROLL_TIMELINE.textIn.end,
             scrub: 0.8,
-            onEnter: () => gsap.set(textRef.current, { pointerEvents: "auto" }),
+            onEnter: () =>
+              gsap.set(textRef.current, {
+                pointerEvents: "auto",
+                visibility: "visible",
+              }),
             onLeaveBack: () =>
               gsap.set(textRef.current, {
                 pointerEvents: "none",
@@ -140,8 +164,8 @@ const Project = (_props: ProjectProps) => {
           ease: "none",
           scrollTrigger: {
             trigger: wrapperRef.current,
-            start: "30% top",
-            end: "42% top",
+            start: SCROLL_TIMELINE.textOut.start,
+            end: SCROLL_TIMELINE.textOut.end,
             scrub: 0.8,
             onLeave: () =>
               gsap.set(textRef.current, {
@@ -157,6 +181,7 @@ const Project = (_props: ProjectProps) => {
         }
       );
 
+      // 3. Carousel wrapper opacity fade-in (rentang diperpanjang agar transisi mulus dan jelas)
       gsap.fromTo(
         carouselRef.current,
         { opacity: 0, visibility: "hidden" },
@@ -166,11 +191,14 @@ const Project = (_props: ProjectProps) => {
           ease: "none",
           scrollTrigger: {
             trigger: wrapperRef.current,
-            start: "40% top",
-            end: "52% top",
-            scrub: 0.8,
+            start: SCROLL_TIMELINE.carouselIn.start,
+            end: SCROLL_TIMELINE.carouselIn.end,
+            scrub: 1,
             onEnter: () =>
-              gsap.set(carouselRef.current, { pointerEvents: "auto" }),
+              gsap.set(carouselRef.current, {
+                pointerEvents: "auto",
+                visibility: "visible",
+              }),
             onLeaveBack: () =>
               gsap.set(carouselRef.current, {
                 pointerEvents: "none",
@@ -187,9 +215,9 @@ const Project = (_props: ProjectProps) => {
           ease: "none",
           scrollTrigger: {
             trigger: wrapperRef.current,
-            start: "bottom 60%",
-            end: "bottom 20%",
-            scrub: 0.8,
+            start: SCROLL_TIMELINE.carouselOut.start,
+            end: SCROLL_TIMELINE.carouselOut.end,
+            scrub: 1,
             onLeave: () =>
               gsap.set(carouselRef.current, {
                 pointerEvents: "none",
@@ -203,6 +231,22 @@ const Project = (_props: ProjectProps) => {
           },
         }
       );
+
+      // 4. Scroll-driven sequential project switching (1 -> 6) dimulai setelah carousel 100% muncul
+      ScrollTrigger.create({
+        trigger: wrapperRef.current,
+        start: `${SCROLL_TIMELINE.carouselSwitch.startPct * 100}% top`,
+        end: `${SCROLL_TIMELINE.carouselSwitch.endPct * 100}% top`,
+        scrub: true,
+        onUpdate: (self) => {
+          const progress = self.progress;
+          const targetIndex = Math.min(
+            N - 1,
+            Math.max(0, Math.floor(progress * N))
+          );
+          setActive((prev) => (prev !== targetIndex ? targetIndex : prev));
+        },
+      });
     });
 
     return () => ctx.revert();
@@ -252,6 +296,25 @@ const Project = (_props: ProjectProps) => {
     }
   }, [active]);
 
+  const handleThumbClick = (index: number) => {
+    setActive(index);
+    if (wrapperRef.current) {
+      const rect = wrapperRef.current.getBoundingClientRect();
+      const scrollTop = window.scrollY || document.documentElement.scrollTop;
+      const wrapperTop = rect.top + scrollTop;
+      const wrapperH = wrapperRef.current.offsetHeight;
+
+      const startPx =
+        wrapperTop + wrapperH * SCROLL_TIMELINE.carouselSwitch.startPct;
+      const endPx =
+        wrapperTop + wrapperH * SCROLL_TIMELINE.carouselSwitch.endPct;
+      const step = (endPx - startPx) / N;
+      const targetY = startPx + (index + 0.5) * step;
+
+      window.scrollTo({ top: targetY, behavior: "smooth" });
+    }
+  };
+
   const openDetail = () => {
     const imgEl = imageRefs.current[active];
     const rect = imgEl ? imgEl.getBoundingClientRect() : null;
@@ -273,20 +336,12 @@ const Project = (_props: ProjectProps) => {
     });
   };
 
-  const overlayBase = {
-    position: "fixed" as const,
-    inset: 0,
-    opacity: 0,
-    visibility: "hidden" as const,
-    pointerEvents: "none" as const,
-  };
-
   return (
     <>
       <Box
         ref={bgCoverRef}
         sx={{
-          ...overlayBase,
+          ...OVERLAY_BASE,
           zIndex: 29,
           backgroundColor: "var(--white-primary)",
         }}
@@ -295,7 +350,7 @@ const Project = (_props: ProjectProps) => {
       <Box
         ref={textRef}
         sx={{
-          ...overlayBase,
+          ...OVERLAY_BASE,
           zIndex: 30,
           display: "flex",
           alignItems: "center",
@@ -319,230 +374,36 @@ const Project = (_props: ProjectProps) => {
       <Box
         ref={carouselRef}
         sx={{
-          ...overlayBase,
+          ...OVERLAY_BASE,
           zIndex: 30,
           backgroundColor: "var(--white-primary)",
         }}
       >
-        {DISPLAY_PROJECTS.map((p, i) => (
-          <Box
-            key={`img-${p.id}`}
-            ref={(el) => {
-              imageRefs.current[i] = el as HTMLDivElement | null;
-            }}
-            onClick={openDetail}
-            sx={{
-              position: "absolute",
-              top: "50%",
-              left: "50%",
-              transform: {
-                xs: "translate(-50%, -56%)",
-                md: "translate(-40%, -50%)",
-              },
-              width: { xs: "86vw", sm: "58vw", md: "44vw", lg: "42vw" },
-              aspectRatio: "6/5",
-              borderRadius: "4px",
-              overflow: "hidden",
-              zIndex: 2,
-              cursor: "pointer",
-              pointerEvents: i === active ? "auto" : "none",
-              transition: "box-shadow 0.3s ease",
-              "&:hover": { boxShadow: "0 8px 40px rgba(0,0,0,0.15)" },
-            }}
-          >
-            {p.thumbnail ? (
-              <Box
-                component="img"
-                src={p.thumbnail}
-                alt={p.name}
-                sx={{
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                  display: "block",
-                }}
-              />
-            ) : (
-              <Box
-                sx={{
-                  width: "100%",
-                  height: "100%",
-                  background: p.bg,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Typography
-                  sx={{
-                    color: "rgba(255,255,255,0.15)",
-                    fontSize: "10px",
-                    letterSpacing: "0.25em",
-                    fontFamily: "Georgia,serif",
-                    textAlign: "center",
-                    px: 2,
-                  }}
-                >
-                  assets/projects/{p.name.toLowerCase()}.jpg
-                </Typography>
-              </Box>
-            )}
-          </Box>
-        ))}
+        <ProjectCarouselImages
+          projects={DISPLAY_PROJECTS}
+          active={active}
+          imageRefs={imageRefs}
+          onOpenDetail={openDetail}
+        />
 
-        {DISPLAY_PROJECTS.map((p, i) => (
-          <Box
-            key={`title-${p.id}`}
-            ref={(el) => {
-              titleRefs.current[i] = el as HTMLDivElement | null;
-            }}
-            sx={{
-              position: "absolute",
-              bottom: { xs: "31%", md: "15%" },
-              left: { xs: "10%", md: "11%", lg: "12%" },
-              zIndex: 3,
-              userSelect: "none",
-              pointerEvents: "none",
-              whiteSpace: "nowrap",
-              mixBlendMode: "difference",
-            }}
-          >
-            <Typography
-              sx={{
-                fontSize: { xs: "14vw", sm: "11vw", md: "8.5vw", lg: "9vw" },
-                fontWeight: 400,
-                letterSpacing: "0.02em",
-                color: "#FFFFFF",
-                fontFamily: '"Jost", sans-serif',
-                lineHeight: 1,
-              }}
-            >
-              {p.name}
-            </Typography>
-          </Box>
-        ))}
+        <ProjectCarouselTitles
+          projects={DISPLAY_PROJECTS}
+          titleRefs={titleRefs}
+        />
 
-        <Box
-          sx={{
-            position: "absolute",
-            left: { xs: 0, md: "auto" },
-            right: { xs: 0, md: "2.5%" },
-            bottom: { xs: "4%", md: "auto" },
-            top: { xs: "auto", md: "50%" },
-            transform: { xs: "none", md: "translateY(-50%)" },
-            zIndex: 10,
-            display: "flex",
-            flexDirection: { xs: "row", md: "column" },
-            gap: { xs: "8px", md: "10px" },
-            // mobile: scroll horizontal, scrollbar disembunyikan
-            overflowX: { xs: "auto", md: "visible" },
-            px: { xs: "5%", md: 0 },
-            scrollSnapType: { xs: "x mandatory", md: "none" },
-            "&::-webkit-scrollbar": { display: "none" },
-            scrollbarWidth: "none",
-          }}
-        >
-          {DISPLAY_PROJECTS.map((p, i) => (
-            <Box
-              key={`thumb-${p.id}`}
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "flex-end",
-                cursor: "pointer",
-              }}
-              onClick={() => setActive(i)}
-            >
-              <Box
-                ref={(el) => {
-                  thumbLineRefs.current[i] = el as HTMLDivElement | null;
-                }}
-                sx={{
-                  width: "20px",
-                  height: "1px",
-                  backgroundColor: "var(--black-primary)",
-                  mr: "8px",
-                  flexShrink: 0,
-                }}
-              />
-              <Box
-                ref={(el) => {
-                  thumbRefs.current[i] = el as HTMLDivElement | null;
-                }}
-                sx={{
-                  width: { xs: "68px", md: "90px" },
-                  height: { xs: "48px", md: "64px" },
-                  borderRadius: "2px",
-                  overflow: "hidden",
-                  boxShadow: "0 2px 10px rgba(0,0,0,0.8)",
-                  transition: "transform 0.2s ease",
-                  "&:hover": { transform: "scale(1.05)" },
-                }}
-              >
-                {p.thumbnail ? (
-                  <Box
-                    component="img"
-                    src={p.thumbnail}
-                    alt={p.name}
-                    sx={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                      display: "block",
-                    }}
-                  />
-                ) : (
-                  <Box
-                    sx={{ width: "100%", height: "100%", background: p.bg }}
-                  />
-                )}
-              </Box>
-            </Box>
-          ))}
-        </Box>
+        <ProjectCarouselThumbs
+          projects={DISPLAY_PROJECTS}
+          thumbRefs={thumbRefs}
+          thumbLineRefs={thumbLineRefs}
+          onThumbClick={handleThumbClick}
+        />
 
-        <Box
-          component={Link}
-          to="/projects"
-          onClick={(e: React.MouseEvent) => {
-            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
-            e.preventDefault();
-            go("/projects");
-          }}
-          sx={{
-            width: "100%",
-            position: "absolute",
-            top: { xs: 120, lg: "auto" },
-            bottom: { xs: "auto", lg: 40 },
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            marginLeft: { xs: 0, md: "70px" },
-            textDecoration: "none",
-          }}
-        >
-          <Typography
-            sx={{
-              fontWeight: 500,
-              fontSize: "20px",
-              fontFamily: "Josh, serif",
-              textTransform: "capitalize",
-              color: "var(--black-primary)",
-              textAlign: "center",
-              textDecoration: "underline",
-              fontStyle: "italic",
-              transition: "opacity 0.2s ease",
-              "&:hover": { opacity: 0.65 },
-            }}
-          >
-            Show More Project
-          </Typography>
-        </Box>
+        <ProjectShowMore />
       </Box>
 
       <Box
         ref={wrapperRef}
-        sx={{ height: "300vh", position: "relative", zIndex: 1 }}
+        sx={{ height: "650vh", position: "relative", zIndex: 1 }}
       />
     </>
   );
