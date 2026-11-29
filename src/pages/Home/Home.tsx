@@ -1,4 +1,4 @@
-import "../App.css";
+import "../../App.css";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Box, Typography } from "@mui/material";
@@ -6,21 +6,25 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import AOS from "aos";
 import "aos/dist/aos.css";
-import Hero from "../components/Hero/Hero";
-import About from "../components/About/About";
-import Project from "../components/Project/Project";
-import Navbar from "../components/Navbar/Navbar";
-import Loading from "../components/Loading/Loading";
-import PageNav from "../components/PageNav/PageNav";
-import BgContact from "../components/Contact/components/BgContact";
-import Contact from "../components/Contact/Contact";
+import Hero from "../../components/Hero/Hero";
+import About from "../../components/About/About";
+import Project from "../../components/Project/Project";
+import Navbar from "../../components/Navbar/Navbar";
+import Loading from "../../components/Loading/Loading";
+import PageNav from "../../components/PageNav/PageNav";
+import type { NavSection } from "../../components/PageNav/types";
+import BgContact from "../../components/Contact/components/BgContact";
+import Contact from "../../components/Contact/Contact";
+import { useWindowWidth } from "../../hooks/useWindowWidth";
+import {
+  NAVBAR_THRESHOLD,
+  SNAP_POINTS_VH,
+  SNAP_DURATION_MS,
+  HOME_LOADED_KEY,
+  clamp,
+} from "./constants";
 
 gsap.registerPlugin(ScrollTrigger);
-
-const NAVBAR_THRESHOLD = 0.75;
-const SNAP_POINTS_VH = [0, 300, 430, 555, 700, 800, 950, 1300] as const;
-const SNAP_DURATION_MS = 750;
-const HOME_LOADED_KEY = "home-loaded";
 
 function Home() {
   const location = useLocation();
@@ -42,26 +46,9 @@ function Home() {
     () => !sessionStorage.getItem(HOME_LOADED_KEY)
   );
   const [showNavbar, setShowNavbar] = useState<boolean>(false);
-  const [vw, setVw] = useState<number>(
-    typeof window !== "undefined" ? window.innerWidth : 1280
-  );
+  const vw = useWindowWidth();
 
-  useEffect(() => {
-    let t: ReturnType<typeof setTimeout>;
-    const onResize = () => {
-      clearTimeout(t);
-      t = setTimeout(() => setVw(window.innerWidth), 150);
-    };
-    window.addEventListener("resize", onResize);
-    window.addEventListener("orientationchange", onResize);
-    return () => {
-      clearTimeout(t);
-      window.removeEventListener("resize", onResize);
-      window.removeEventListener("orientationchange", onResize);
-    };
-  }, []);
-
-  const navSections = [
+  const navSections: NavSection[] = [
     { id: 1, label: "About", ref: aboutSectionRef, darkBg: true },
     { id: 2, label: "Project", ref: projectSectionRef, darkBg: false },
     { id: 3, label: "Contact", ref: contactSectionRef, darkBg: false },
@@ -75,8 +62,7 @@ function Home() {
       setIsLoading(false);
     }, 2500);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [isLoading]);
 
   useEffect(() => {
     if (isLoading) return;
@@ -92,9 +78,6 @@ function Home() {
     const el = nameRef.current;
     const H = window.innerHeight;
 
-    const clamp = (min: number, val: number, max: number) =>
-      Math.max(min, Math.min(max, val));
-
     const nameMax = Math.round(clamp(15, vw * 0.042, 64));
     const nameAbout = Math.round(nameMax * 0.7);
     const lblMax = Math.round(clamp(7, vw * 0.0085, 16));
@@ -108,6 +91,7 @@ function Home() {
     });
 
     const ctx = gsap.context(() => {
+      // 1. Zoom in hero: grows while staying centered
       gsap.fromTo(
         el,
         { "--name-size": "0px", "--label-size": "0px" },
@@ -124,6 +108,8 @@ function Home() {
           },
         }
       );
+
+      // 2. Transition into About: floats from center to top header
       gsap.fromTo(
         el,
         {
@@ -149,12 +135,15 @@ function Home() {
         }
       );
     });
+
     return () => ctx.revert();
   }, [isLoading, vw]);
 
   useLayoutEffect(() => {
     if (isLoading || !aboutSectionRef.current || !nameRef.current) return;
+
     const ctx = gsap.context(() => {
+      // Fade out marquee at the end of About section
       gsap.fromTo(
         nameRef.current,
         { opacity: 1 },
@@ -169,6 +158,8 @@ function Home() {
           },
         }
       );
+
+      // Background transition to white for Project section
       if (bgRef.current) {
         gsap.fromTo(
           bgRef.current,
@@ -192,9 +183,11 @@ function Home() {
         );
       }
     });
+
     return () => ctx.revert();
   }, [isLoading]);
 
+  // Keyboard navigation & deep link restore
   useEffect(() => {
     if (isLoading) return;
 
@@ -207,14 +200,7 @@ function Home() {
     )?.scrollToProjects;
 
     if (scrollToProjects && projectSectionRef.current) {
-      // The carousel inside <Project> only fades fully into view once the
-      // wrapper has scrolled ~1.6x the viewport height past its own top, so
-      // land a bit past that instead of right at the section's edge.
       const target = projectSectionRef.current.offsetTop + H * 1.8;
-      // "instant" matters here: the global `scroll-behavior: smooth` (index.css)
-      // means a plain scrollTo() hasn't actually moved the page yet by the
-      // time ScrollTrigger.refresh() below reads the current scroll position
-      // to restore afterwards — it would snap straight back to 0.
       window.scrollTo({ top: target, behavior: "instant" });
       currentSnap = snapPx.reduce(
         (closest, px, i) =>
@@ -233,14 +219,20 @@ function Home() {
 
     const smoothScrollTo = (targetY: number) => {
       const startY = window.scrollY;
-      const dist = targetY - startY;
-      let t0: number | null = null;
-      const ease = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
-      const step = (ts: number) => {
-        if (!t0) t0 = ts;
-        const t = Math.min((ts - t0) / SNAP_DURATION_MS, 1);
-        window.scrollTo(0, startY + dist * ease(t));
-        if (t < 1) requestAnimationFrame(step);
+      const diff = targetY - startY;
+      const startTime = performance.now();
+      const easeInOutCubic = (t: number) =>
+        t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+      const step = (now: number) => {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / SNAP_DURATION_MS, 1);
+        window.scrollTo(0, startY + diff * easeInOutCubic(progress));
+        if (progress < 1) {
+          requestAnimationFrame(step);
+        } else {
+          locked = false;
+        }
       };
       requestAnimationFrame(step);
     };
@@ -258,6 +250,8 @@ function Home() {
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (location.state?.isDetailOpen) return;
+
       if (["ArrowDown", " ", "PageDown"].includes(e.key)) {
         e.preventDefault();
         trySnap(1);
@@ -325,6 +319,7 @@ function Home() {
             hidden={isDetailOpen}
           />
 
+          {/* Centered Name Container */}
           <Box
             sx={{
               position: "fixed",
@@ -335,6 +330,9 @@ function Home() {
               pointerEvents: "none",
               whiteSpace: "nowrap",
               textAlign: "center",
+              width: "100%",
+              display: "flex",
+              justifyContent: "center",
             }}
           >
             <Box
@@ -344,6 +342,9 @@ function Home() {
                 transition: "opacity 0.3s ease",
                 "--name-size": "0px",
                 "--label-size": "0px",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
               }}
             >
               <Typography
@@ -357,6 +358,7 @@ function Home() {
                   mb: "8px",
                   opacity: 0.6,
                   lineHeight: 1,
+                  textAlign: "center",
                 }}
               >
                 +&nbsp;&nbsp;Frontend & Mobile Developer&nbsp;&nbsp;+
@@ -370,6 +372,7 @@ function Home() {
                   fontFamily:
                     '"Cormorant Garamond", "Playfair Display", Georgia, serif',
                   lineHeight: 1.0,
+                  textAlign: "center",
                 }}
               >
                 FAIZHAL AHMAD S.
@@ -438,7 +441,11 @@ function Home() {
             <Box
               id="About"
               ref={aboutSectionRef}
-              sx={{ position: "relative", zIndex: 10 }}
+              sx={{
+                position: "relative",
+                zIndex: 10,
+                backgroundColor: "var(--black-primary)",
+              }}
             >
               <About />
             </Box>
