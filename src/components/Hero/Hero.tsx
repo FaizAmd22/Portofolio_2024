@@ -108,7 +108,8 @@ const Hero = () => {
                   fontFamily: '"Cormorant Garamond", Georgia, serif',
                 }}
               >
-                Scroll Down / Use Arrow Keys
+                Scroll Down
+                {/* Scroll Down / Use Arrow Keys */}
               </Typography>
             </Box>
           </Box>
