@@ -239,6 +239,16 @@ function Home() {
 
     const trySnap = (dir: 1 | -1) => {
       if (locked) return;
+      const currentScrollY = window.scrollY;
+      const closestSnapIndex = snapPx.reduce(
+        (closest, px, i) =>
+          Math.abs(px - currentScrollY) < Math.abs(snapPx[closest] - currentScrollY)
+            ? i
+            : closest,
+        0
+      );
+      currentSnap = closestSnapIndex;
+
       const next = currentSnap + dir;
       if (next < 0 || next >= snapPx.length) return;
       locked = true;
@@ -246,7 +256,7 @@ function Home() {
       smoothScrollTo(snapPx[next]);
       setTimeout(() => {
         locked = false;
-      }, SNAP_DURATION_MS + 250);
+      }, SNAP_DURATION_MS + 500);
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -266,7 +276,7 @@ function Home() {
           smoothScrollTo(0);
           setTimeout(() => {
             locked = false;
-          }, SNAP_DURATION_MS + 250);
+          }, SNAP_DURATION_MS + 500);
         }
       }
     };
