@@ -1,8 +1,8 @@
 import { Routes, Route, useLocation } from "react-router-dom";
 import type { Location } from "react-router-dom";
-import Home from "./pages/Home";
-import AllProjects from "./pages/AllProjects";
-import ProjectDetailPage from "./pages/ProjectDetailPage";
+import Home from "./pages/Home/Home";
+import AllProjects from "./pages/AllProjects/AllProjects";
+import ProjectDetailPage from "./pages/ProjectDetailPage/ProjectDetailPage";
 import PageTransitionProvider from "./components/PageTransition";
 
 function App() {
