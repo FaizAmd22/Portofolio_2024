@@ -1,19 +1,9 @@
-import { useRef, useLayoutEffect, useEffect, useState, RefObject } from "react";
+import { useRef, useLayoutEffect, useEffect, useState } from "react";
 import { Box, Typography } from "@mui/material";
 import { gsap } from "gsap";
+import type { PageNavProps } from "./types";
 
-export interface NavSection {
-  id: number;
-  label: string;
-  ref: RefObject<HTMLDivElement | null>;
-  darkBg?: boolean;
-}
-
-interface PageNavProps {
-  sections: NavSection[];
-  visibleFromVh?: number;
-  hidden?: boolean;
-}
+export * from "./types";
 
 const DUR = 0.4;
 
@@ -108,11 +98,6 @@ const PageNav = ({
   const isDark = sections[active]?.darkBg ?? false;
   const navColor = isDark ? "var(--white-primary)" : "var(--black-primary)";
 
-  // const scrollTo = (ref: RefObject<HTMLDivElement | null>) => {
-  //   if (!ref.current) return;
-  //   window.scrollTo({ top: ref.current.offsetTop, behavior: "smooth" });
-  // };
-
   return (
     <Box
       sx={{
@@ -126,71 +111,69 @@ const PageNav = ({
         gap: "16px",
         transition: "opacity 0.6s ease",
         opacity: visible && !hidden ? 1 : 0,
-        // pointerEvents: visible && !hidden ? "auto" : "none",
       }}
     >
-      {sections.map((s, i) => (
-        <Box
-          key={s.id}
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            gap: "6px",
-            // cursor: "pointer",
-          }}
-          // onClick={() => scrollTo(s.ref)}
-        >
+      {sections.map((s, i) => {
+        const num = String(s.id).padStart(2, "0");
+        return (
           <Box
-            ref={(el) => {
-              lineRefs.current[i] = el as HTMLDivElement | null;
-            }}
+            key={s.id}
             sx={{
-              width: "26px",
-              height: "1px",
-              backgroundColor: navColor,
-              flexShrink: 0,
-              transition: "background-color 0.4s ease",
-            }}
-          />
-          <Box
-            ref={(el) => {
-              numRefs.current[i] = el as HTMLDivElement | null;
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              cursor: "default",
             }}
           >
             <Typography
+              ref={(el) => {
+                numRefs.current[i] = el as HTMLDivElement | null;
+              }}
               sx={{
-                fontSize: "11px",
+                fontSize: "10px",
+                letterSpacing: "0.2em",
                 color: navColor,
-                fontFamily: "Georgia, serif",
-                lineHeight: 1,
-                userSelect: "none",
+                fontFamily: "Georgia,serif",
                 transition: "color 0.4s ease",
+                minWidth: "18px",
+                userSelect: "none",
               }}
             >
-              {s.id}
+              {num}
             </Typography>
-          </Box>
-          <Box
-            ref={(el) => {
-              labelRefs.current[i] = el as HTMLDivElement | null;
-            }}
-          >
-            <Typography
+
+            <Box
+              ref={(el) => {
+                lineRefs.current[i] = el as HTMLDivElement | null;
+              }}
               sx={{
-                fontSize: "11px",
+                width: "24px",
+                height: "1px",
+                backgroundColor: navColor,
+                transition: "background-color 0.4s ease",
+                flexShrink: 0,
+              }}
+            />
+
+            <Typography
+              ref={(el) => {
+                labelRefs.current[i] = el as HTMLDivElement | null;
+              }}
+              sx={{
+                fontSize: "10px",
+                letterSpacing: "0.25em",
                 color: navColor,
-                fontFamily: "Georgia, serif",
-                lineHeight: 1,
-                userSelect: "none",
-                whiteSpace: "nowrap",
+                fontFamily: "Georgia,serif",
+                textTransform: "uppercase",
                 transition: "color 0.4s ease",
+                userSelect: "none",
               }}
             >
               {s.label}
             </Typography>
           </Box>
-        </Box>
-      ))}
+        );
+      })}
     </Box>
   );
 };

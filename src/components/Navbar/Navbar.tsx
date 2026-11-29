@@ -1,5 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, type RefObject } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
@@ -13,6 +12,7 @@ import {
 import MenuIcon from "@mui/icons-material/Menu";
 import CloseIcon from "@mui/icons-material/Close";
 import { FaArrowUp } from "react-icons/fa";
+import type { NavbarProps } from "./types";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -20,13 +20,13 @@ const Navbar = ({
   aboutSectionRef,
   projectSectionRef,
   contactSectionRef,
-}: any) => {
+}: NavbarProps) => {
   const [isOpen, setIsOpen] = useState(false);
-  const navbarRef = useRef(null);
-  const hamburgerRef = useRef(null);
+  const navbarRef = useRef<HTMLDivElement>(null);
+  const hamburgerRef = useRef<HTMLButtonElement>(null);
 
   const toggleNavbar = () => {
-    setIsOpen(!isOpen);
+    setIsOpen((prev) => !prev);
   };
 
   useEffect(() => {
@@ -53,8 +53,8 @@ const Navbar = ({
     }
   }, [isOpen]);
 
-  const scrollToSection = (ref: any) => {
-    ref.current.scrollIntoView({ behavior: "smooth" });
+  const scrollToSection = (ref: RefObject<HTMLDivElement | null>) => {
+    ref.current?.scrollIntoView({ behavior: "smooth" });
   };
 
   return (
