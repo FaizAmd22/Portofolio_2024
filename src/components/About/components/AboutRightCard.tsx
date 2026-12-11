@@ -18,7 +18,7 @@ export const AboutRightCard = forwardRef<HTMLDivElement>((_, ref) => (
     <Box sx={{ borderTop: "1px solid rgba(34,40,49,0.12)", mb: "16px" }} />
 
     <Link
-      href="https://drive.google.com/file/d/16hjl7rsiNlJey6m9EXLAwQRbtiGKnbMh/view?usp=sharing"
+      href="https://drive.google.com/file/d/1JxsApuFkugzYhzfKClYi5mFB51UNQl8P/view?usp=sharing"
       target="_blank"
       rel="noopener noreferrer"
       sx={{ textDecoration: "none" }}
